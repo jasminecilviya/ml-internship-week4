@@ -1,0 +1,197 @@
+from sklearn.linear_model import LogisticRegression
+log_model = LogisticRegression(
+    max_iter=1000,
+    random_state=42
+)
+
+log_model.fit(X_train_processed, y_train)
+
+
+y_pred_log = log_model.predict(X_test_processed)
+
+
+print("LOGISTIC REGRESSION MODEL")
+print("-------------------------")
+
+print("Model Training: Successful")
+
+print("Training Records:", len(y_train))
+print("Testing Records:", len(y_test))
+
+print("\nFirst 10 Predictions:")
+print(y_pred_log[:10])
+
+print("\nFirst 10 Actual Values:")
+print(y_test.iloc[:10].values)
+
+# STEP 1: Import Random Forest
+from sklearn.ensemble import RandomForestClassifier
+
+# STEP 2: Create the Random Forest model
+rf_model = RandomForestClassifier(
+    n_estimators=100,
+    random_state=42
+)
+
+# STEP 3: Train the model
+rf_model.fit(X_train_processed, y_train)
+
+# STEP 4: Make predictions
+y_pred_rf = rf_model.predict(X_test_processed)
+
+# STEP 5: Display results
+print("RANDOM FOREST CLASSIFIER")
+print("------------------------")
+
+print("Model Training: Successful")
+
+print("Number of Trees:", 100)
+print("Training Records:", len(y_train))
+print("Testing Records:", len(y_test))
+
+print("\nFirst 10 Predictions:")
+print(y_pred_rf[:10])
+
+print("\nFirst 10 Actual Values:")
+print(y_test.iloc[:10].values)
+
+# WEEK 4 - IMPROVEMENT METHOD 1
+# Random Forest Hyperparameter Tuning using GridSearchCV
+
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.model_selection import GridSearchCV
+from sklearn.pipeline import Pipeline
+from sklearn.metrics import (
+    accuracy_score,
+    precision_score,
+    recall_score,
+    f1_score
+)
+
+# 1. Create a pipeline containing preprocessing and Random Forest
+rf_pipeline = Pipeline(steps=[
+    ("preprocessing", preprocessor),
+    ("model", RandomForestClassifier(random_state=42))
+])
+
+# 2. Define hyperparameter combinations to test
+param_grid = {
+    "model__n_estimators": [100, 200],
+    "model__max_depth": [None, 10],
+    "model__min_samples_split": [2, 5],
+    "model__min_samples_leaf": [1, 2]
+}
+
+# 3. Configure GridSearchCV
+grid_search = GridSearchCV(
+    estimator=rf_pipeline,
+    param_grid=param_grid,
+    cv=5,
+    scoring="f1",
+    n_jobs=-1,
+    verbose=1
+)
+
+# 4. Train and compare configurations using training data only
+print("Starting Random Forest Hyperparameter Tuning...")
+
+grid_search.fit(X_train, y_train)
+
+# 5. Display the best configuration
+print("\nHYPERPARAMETER TUNING RESULTS")
+print("--------------------------------")
+
+print("Best Parameters:")
+print(grid_search.best_params_)
+
+print("\nBest Cross-Validation F1-score:")
+print(round(grid_search.best_score_, 4))
+
+# WEEK 4 - IMPROVEMENT METHOD 2
+# Feature Engineering: FamilySize
+
+# Create copies of the original feature datasets
+X_train_fe = X_train.copy()
+X_test_fe = X_test.copy()
+
+# Create the new FamilySize feature
+X_train_fe["FamilySize"] = (
+    X_train_fe["SibSp"] + X_train_fe["Parch"] + 1
+)
+
+X_test_fe["FamilySize"] = (
+    X_test_fe["SibSp"] + X_test_fe["Parch"] + 1
+)
+
+# Display the updated training dataset
+print("ORIGINAL FEATURES:")
+print(list(X_train.columns))
+
+print("\nUPDATED FEATURES:")
+print(list(X_train_fe.columns))
+
+print("\nFirst 10 FamilySize Values:")
+display(
+    X_train_fe[["SibSp", "Parch", "FamilySize"]].head(10)
+)
+
+print("\nTraining Dataset Shape:", X_train_fe.shape)
+print("Testing Dataset Shape:", X_test_fe.shape)
+
+# WEEK 4 - FEATURE ENGINEERING MODEL
+
+# Create a complete pipeline
+rf_feature_pipeline = Pipeline(steps=[
+    ("preprocessing", preprocessor_fe),
+    ("model", RandomForestClassifier(
+        n_estimators=100,
+        max_depth=10,
+        min_samples_split=2,
+        min_samples_leaf=2,
+        random_state=42
+    ))
+])
+
+# Train the model
+rf_feature_pipeline.fit(X_train_fe, y_train)
+
+# Generate predictions
+y_pred_feature = rf_feature_pipeline.predict(X_test_fe)
+
+print("FEATURE-ENGINEERED RANDOM FOREST")
+print("--------------------------------")
+
+print("Model Training: Successful")
+print("Training Records:", len(y_train))
+print("Testing Records:", len(y_test))
+print("Input Features:", X_train_fe.shape[1])
+
+print("\nFirst 10 Predictions:")
+print(y_pred_feature[:10])
+
+print("\nFirst 10 Actual Values:")
+print(y_test.iloc[:10].values)
+
+# WEEK 4 - FINAL MODEL COMPARISON
+
+final_comparison = pd.DataFrame({
+    "Metric": ["Accuracy", "Precision", "Recall", "F1-score"],
+
+    "Baseline Random Forest": [
+        rf_accuracy, rf_precision, rf_recall, rf_f1
+    ],
+
+    "Tuned Random Forest": [
+        tuned_accuracy, tuned_precision,
+        tuned_recall, tuned_f1
+    ],
+
+    "Feature-Engineered Random Forest": [
+        feature_accuracy, feature_precision,
+        feature_recall, feature_f1
+    ]
+})
+
+print("FINAL MODEL PERFORMANCE COMPARISON")
+print("-----------------------------------")
+display(final_comparison.round(4))
